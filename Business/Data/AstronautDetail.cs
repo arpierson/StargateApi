@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.IO.Compression;
 
 namespace StargateAPI.Business.Data
 {
@@ -11,15 +12,15 @@ namespace StargateAPI.Business.Data
 
         public int PersonId { get; set; }
 
-        public string CurrentRank { get; set; } = string.Empty;
-
-        public string CurrentDutyTitle { get; set; } = string.Empty;
+        public int CurrentDutyId { get; set; }
 
         public DateTime CareerStartDate { get; set; }
 
         public DateTime? CareerEndDate { get; set; }
 
         public virtual Person Person { get; set; }
+
+        public virtual AstronautDuty AstronautDuty { get; set; }
     }
 
     public class AstronautDetailConfiguration : IEntityTypeConfiguration<AstronautDetail>
@@ -28,6 +29,7 @@ namespace StargateAPI.Business.Data
         {
             builder.HasKey(x => x.Id);
             builder.Property(x => x.Id).ValueGeneratedOnAdd();
+            builder.HasOne(z => z.AstronautDuty).WithOne(z => z.AstronautDetail).HasForeignKey<AstronautDetail>(z => z.CurrentDutyId);
         }
     }
 }

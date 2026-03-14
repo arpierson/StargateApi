@@ -29,18 +29,16 @@ namespace StargateAPI.Migrations
                     b.Property<DateTime>("CareerStartDate")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("CurrentDutyTitle")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("CurrentRank")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("CurrentDutyId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("PersonId")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CurrentDutyId")
+                        .IsUnique();
 
                     b.HasIndex("PersonId")
                         .IsUnique();
@@ -98,11 +96,19 @@ namespace StargateAPI.Migrations
 
             modelBuilder.Entity("StargateAPI.Business.Data.AstronautDetail", b =>
                 {
+                    b.HasOne("StargateAPI.Business.Data.AstronautDuty", "AstronautDuty")
+                        .WithOne("AstronautDetail")
+                        .HasForeignKey("StargateAPI.Business.Data.AstronautDetail", "CurrentDutyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("StargateAPI.Business.Data.Person", "Person")
                         .WithOne("AstronautDetail")
                         .HasForeignKey("StargateAPI.Business.Data.AstronautDetail", "PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("AstronautDuty");
 
                     b.Navigation("Person");
                 });
@@ -116,6 +122,12 @@ namespace StargateAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("StargateAPI.Business.Data.AstronautDuty", b =>
+                {
+                    b.Navigation("AstronautDetail")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("StargateAPI.Business.Data.Person", b =>

@@ -20,6 +20,8 @@ namespace StargateAPI.Business.Data
         public DateTime? DutyEndDate { get; set; }
 
         public virtual Person Person { get; set; }
+
+        public virtual AstronautDetail AstronautDetail { get; set; }
     }
 
     public class AstronautDutyConfiguration : IEntityTypeConfiguration<AstronautDuty>
