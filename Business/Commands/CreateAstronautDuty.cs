@@ -4,6 +4,7 @@ using MediatR.Pipeline;
 using Microsoft.EntityFrameworkCore;
 using StargateAPI.Business.Data;
 using StargateAPI.Controllers;
+using StargateAPI.CustomExceptions;
 
 namespace StargateAPI.Business.Commands
 {
@@ -56,41 +57,14 @@ namespace StargateAPI.Business.Commands
 
             var query = $"SELECT * FROM [Person] WHERE \'{request.Name}\' = Name";
 
-            var person = await _context.Connection.QueryFirstOrDefaultAsync<Person>(query);
-
-            query = $"SELECT * FROM [AstronautDetail] WHERE {person.Id} = PersonId";
-
-            var astronautDetail = await _context.Connection.QueryFirstOrDefaultAsync<AstronautDetail>(query);
-
-            if (astronautDetail == null)
-            {
-                astronautDetail = new AstronautDetail();
-                astronautDetail.PersonId = person.Id;
-                astronautDetail.CurrentDutyId = request.Id;
-                astronautDetail.CareerStartDate = request.DutyStartDate.Date;
-                if (request.DutyTitle == "RETIRED")
-                {
-                    astronautDetail.CareerEndDate = request.DutyStartDate.Date;
-                }
-
-                await _context.AstronautDetails.AddAsync(astronautDetail);
-
-            }
-            else
-            {
-                astronautDetail.CurrentDutyId = request.Id;
-                if (request.DutyTitle == "RETIRED")
-                {
-                    astronautDetail.CareerEndDate = request.DutyStartDate.AddDays(-1).Date;
-                }
-                _context.AstronautDetails.Update(astronautDetail);
-            }
+            var person = await _context.Connection.QueryFirstOrDefaultAsync<Person>(query) ??
+                throw new PersonNotFoundException($"No row exists in Person table with name: {request.Name}.");
 
             query = $"SELECT * FROM [AstronautDuty] WHERE {person.Id} = PersonId Order By DutyStartDate Desc";
 
             var astronautDuty = await _context.Connection.QueryFirstOrDefaultAsync<AstronautDuty>(query);
 
-            if (astronautDuty != null)
+            if (astronautDuty is not null)
             {
                 astronautDuty.DutyEndDate = request.DutyStartDate.AddDays(-1).Date;
                 _context.AstronautDuties.Update(astronautDuty);
@@ -106,8 +80,30 @@ namespace StargateAPI.Business.Commands
             };
 
             await _context.AstronautDuties.AddAsync(newAstronautDuty);
-
             await _context.SaveChangesAsync();
+
+            query = $"SELECT * FROM [AstronautDetail] WHERE {person.Id} = PersonId";
+
+            var astronautDetail = await _context.Connection.QueryFirstOrDefaultAsync<AstronautDetail>(query);
+
+            if (astronautDetail == null)
+            {
+                astronautDetail = new AstronautDetail();
+                astronautDetail.PersonId = person.Id;
+                astronautDetail.CurrentDutyId = newAstronautDuty.Id;
+                astronautDetail.CareerStartDate = request.DutyStartDate.Date;
+            }
+            else
+            {
+                astronautDetail.CurrentDutyId = newAstronautDuty.Id;
+            }
+
+            if (request.DutyTitle == "RETIRED")
+                astronautDetail.CareerEndDate = request.DutyStartDate.AddDays(-1).Date;
+
+            // Refactored to call DbContext.Update regardless as according to https://learn.microsoft.com/en-us/dotnet/api/microsoft.entityframeworkcore.dbcontext.update,
+            // the .Update method still tracks an entity's state as Added if it's PK value is the property type's CLR default value.
+            _context.AstronautDetails.Update(astronautDetail);
 
             return new CreateAstronautDutyResult()
             {

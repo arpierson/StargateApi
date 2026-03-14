@@ -10,7 +10,7 @@ builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddDbContext<StargateContext>(options => 
+builder.Services.AddDbContext<StargateContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("StarbaseApiDatabase")));
 
 builder.Services.AddMediatR(cfg =>
@@ -37,3 +37,6 @@ app.MapControllers();
 app.Run();
 
 
+// TODO: Enclose all calls to _context.SaveChangesAsync() in try/catch for logging.
+// TODO: Parameterize all Dapper SQL queries.
+// TODO: Create and implement a constants class instead of using magic strings.
