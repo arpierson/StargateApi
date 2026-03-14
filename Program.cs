@@ -38,5 +38,5 @@ app.Run();
 
 
 // TODO: Enclose all calls to _context.SaveChangesAsync() in try/catch for logging.
-// TODO: Parameterize all Dapper SQL queries.
 // TODO: Create and implement a constants class instead of using magic strings.
+// TODO: Implement global exception handler.

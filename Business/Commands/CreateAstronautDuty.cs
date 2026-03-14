@@ -23,14 +23,9 @@ namespace StargateAPI.Business.Commands
         public DateTime DutyStartDate { get; set; }
     }
 
-    public class CreateAstronautDutyPreProcessor : IRequestPreProcessor<CreateAstronautDuty>
+    public class CreateAstronautDutyPreProcessor(StargateContext context) : IRequestPreProcessor<CreateAstronautDuty>
     {
-        private readonly StargateContext _context;
-
-        public CreateAstronautDutyPreProcessor(StargateContext context)
-        {
-            _context = context;
-        }
+        private readonly StargateContext _context = context;
 
         public Task Process(CreateAstronautDuty request, CancellationToken cancellationToken)
         {

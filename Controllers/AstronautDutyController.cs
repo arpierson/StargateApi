@@ -23,7 +23,7 @@ namespace StargateAPI.Controllers
             {
                 var result = await _mediator.Send(new GetPersonByName()
                 {
-                    Name = name
+                    PersonName = name
                 });
 
                 return this.GetResponse(result);
@@ -36,14 +36,14 @@ namespace StargateAPI.Controllers
                     Success = false,
                     ResponseCode = (int)HttpStatusCode.InternalServerError
                 });
-            }            
+            }
         }
 
         [HttpPost("")]
         public async Task<IActionResult> CreateAstronautDuty([FromBody] CreateAstronautDuty request)
         {
-                var result = await _mediator.Send(request);
-                return this.GetResponse(result);           
+            var result = await _mediator.Send(request);
+            return this.GetResponse(result);
         }
     }
 }

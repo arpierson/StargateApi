@@ -3,42 +3,49 @@ using MediatR;
 using StargateAPI.Business.Data;
 using StargateAPI.Business.Dtos;
 using StargateAPI.Controllers;
+using StargateAPI.CustomExceptions;
 
 namespace StargateAPI.Business.Queries
 {
     public class GetAstronautDutiesByName : IRequest<GetAstronautDutiesByNameResult>
     {
-        public string Name { get; set; } = string.Empty;
+        public string PersonName { get; set; } = string.Empty;
     }
 
-    public class GetAstronautDutiesByNameHandler : IRequestHandler<GetAstronautDutiesByName, GetAstronautDutiesByNameResult>
+    public class GetAstronautDutiesByNameHandler(StargateContext context) : IRequestHandler<GetAstronautDutiesByName, GetAstronautDutiesByNameResult>
     {
-        private readonly StargateContext _context;
-
-        public GetAstronautDutiesByNameHandler(StargateContext context)
-        {
-            _context = context;
-        }
+        private readonly StargateContext _context = context;
 
         public async Task<GetAstronautDutiesByNameResult> Handle(GetAstronautDutiesByName request, CancellationToken cancellationToken)
         {
-
             var result = new GetAstronautDutiesByNameResult();
 
-            var query = $"SELECT a.Id as PersonId, a.Name, b.CurrentRank, b.CurrentDutyTitle, b.CareerStartDate, b.CareerEndDate FROM [Person] a LEFT JOIN [AstronautDetail] b on b.PersonId = a.Id WHERE \'{request.Name}\' = a.Name";
+            var query = $@"
+                SELECT p.Id as PersonId, p.Name, ad.CurrentRank, ad.CurrentDutyTitle, ad.CareerStartDate, ad.CareerEndDate 
+                FROM [Person] p 
+                    LEFT JOIN [AstronautDetail] ad ON ad.PersonId = p.Id 
+                WHERE p.Name = @Name";
 
-            var person = await _context.Connection.QueryFirstOrDefaultAsync<PersonAstronaut>(query);
+            var queryOneParameters = new { Name = request.PersonName };
+
+            var person = await _context.Connection.QueryFirstOrDefaultAsync<PersonAstronaut>(query, queryOneParameters) ??
+                throw new PersonNotFoundException($"No row exists in Person table with name: {request.PersonName}.");
 
             result.Person = person;
 
-            query = $"SELECT * FROM [AstronautDuty] WHERE {person.PersonId} = PersonId Order By DutyStartDate Desc";
+            query = $@"
+                SELECT * 
+                FROM [AstronautDuty] 
+                WHERE PersonId = @PersonId 
+                ORDER BY DutyStartDate DESC";
 
-            var duties = await _context.Connection.QueryAsync<AstronautDuty>(query);
+            var queryTwoParameters = new { PersonId = person.PersonId };
+
+            var duties = await _context.Connection.QueryAsync<AstronautDuty>(query, queryTwoParameters);
 
             result.AstronautDuties = duties.ToList();
 
             return result;
-
         }
     }
 

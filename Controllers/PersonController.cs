@@ -6,7 +6,7 @@ using System.Net;
 
 namespace StargateAPI.Controllers
 {
-   
+
     [ApiController]
     [Route("[controller]")]
     public class PersonController : ControllerBase
@@ -47,7 +47,7 @@ namespace StargateAPI.Controllers
             {
                 var result = await _mediator.Send(new GetPersonByName()
                 {
-                    Name = name
+                    PersonName = name
                 });
 
                 return this.GetResponse(result);

@@ -8,21 +8,20 @@ namespace StargateAPI.Business.Queries
 {
     public class GetPeople : IRequest<GetPeopleResult>
     {
-
     }
 
-    public class GetPeopleHandler : IRequestHandler<GetPeople, GetPeopleResult>
+    public class GetPeopleHandler(StargateContext context) : IRequestHandler<GetPeople, GetPeopleResult>
     {
-        public readonly StargateContext _context;
-        public GetPeopleHandler(StargateContext context)
-        {
-            _context = context;
-        }
+        public readonly StargateContext _context = context;
+
         public async Task<GetPeopleResult> Handle(GetPeople request, CancellationToken cancellationToken)
         {
             var result = new GetPeopleResult();
 
-            var query = $"SELECT a.Id as PersonId, a.Name, b.CurrentRank, b.CurrentDutyTitle, b.CareerStartDate, b.CareerEndDate FROM [Person] a LEFT JOIN [AstronautDetail] b on b.PersonId = a.Id";
+            var query = $@"
+                SELECT p.Id AS PersonId, p.Name, ad.CurrentRank, ad.CurrentDutyTitle, ad.CareerStartDate, ad.CareerEndDate 
+                FROM [Person] p 
+                    LEFT JOIN [AstronautDetail] ad ON ad.PersonId = p.Id";
 
             var people = await _context.Connection.QueryAsync<PersonAstronaut>(query);
 
@@ -35,6 +34,5 @@ namespace StargateAPI.Business.Queries
     public class GetPeopleResult : BaseResponse
     {
         public List<PersonAstronaut> People { get; set; } = new List<PersonAstronaut> { };
-
     }
 }
