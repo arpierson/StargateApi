@@ -3,6 +3,7 @@ using MediatR;
 using MediatR.Pipeline;
 using Microsoft.EntityFrameworkCore;
 using StargateAPI.Business.Data;
+using StargateAPI.Constants;
 using StargateAPI.Controllers;
 using StargateAPI.CustomExceptions;
 
@@ -127,12 +128,13 @@ namespace StargateAPI.Business.Commands
                 astronautDetail.CurrentDutyId = newAstronautDutyId;
             }
 
-            if (request.DutyTitle == "RETIRED")
+            if (request.DutyTitle == DutyTitles.RETIRED)
                 astronautDetail.CareerEndDate = request.DutyStartDate.AddDays(-1).Date;
 
             // Refactored to call DbContext.Update regardless as according to https://learn.microsoft.com/en-us/dotnet/api/microsoft.entityframeworkcore.dbcontext.update,
             // the .Update method still tracks an entity's state as Added if it's PK value is the property type's CLR default value.
             _context.AstronautDetails.Update(astronautDetail);
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 
