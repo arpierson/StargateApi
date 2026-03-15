@@ -44,6 +44,15 @@ namespace StargateAPI.Migrations
                         .IsUnique();
 
                     b.ToTable("AstronautDetail");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CareerStartDate = new DateTime(2026, 3, 15, 12, 48, 48, 64, DateTimeKind.Local).AddTicks(7990),
+                            CurrentDutyId = 1,
+                            PersonId = 1
+                        });
                 });
 
             modelBuilder.Entity("StargateAPI.Business.Data.AstronautDuty", b =>
@@ -74,6 +83,16 @@ namespace StargateAPI.Migrations
                     b.HasIndex("PersonId");
 
                     b.ToTable("AstronautDuty");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DutyStartDate = new DateTime(2026, 3, 15, 12, 48, 48, 64, DateTimeKind.Local).AddTicks(8100),
+                            DutyTitle = "Commander",
+                            PersonId = 1,
+                            Rank = "1LT"
+                        });
                 });
 
             modelBuilder.Entity("StargateAPI.Business.Data.Person", b =>
@@ -92,6 +111,18 @@ namespace StargateAPI.Migrations
                         .IsUnique();
 
                     b.ToTable("Person");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "John Doe"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Jane Doe"
+                        });
                 });
 
             modelBuilder.Entity("StargateAPI.Business.Data.AstronautDetail", b =>
