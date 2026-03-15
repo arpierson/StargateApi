@@ -9,6 +9,8 @@ using StargateAPI.Business.Data;
 
 namespace StargateAPI.Migrations
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
+
     [DbContext(typeof(StargateContext))]
     partial class StargateContextModelSnapshot : ModelSnapshot
     {

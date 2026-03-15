@@ -20,12 +20,14 @@ namespace StargateAPI.Business.Queries
         {
             var result = new GetPersonByNameResult();
 
-            var query = $@"SELECT p.Id AS PersonId, p.Name, ad.CurrentRank, ad.CurrentDutyTitle, ad.CareerStartDate, ad.CareerEndDate 
-            FROM [Person] p 
-                LEFT JOIN [AstronautDetail] ad ON b.PersonId = p.Id 
-            WHERE p.Name = @PersonName";
+            var query = $@"
+                SELECT p.Id AS PersonId, p.Name, duty.Rank AS CurrentRank, duty.DutyTitle AS CurrentDutyTitle, detail.CareerStartDate, detail.CareerEndDate 
+                FROM [Person] p 
+                    LEFT JOIN [AstronautDetail] detail ON detail.PersonId = p.Id 
+                    LEFT JOIN [AstronautDuty] duty ON detail.CurrentDutyId = duty.Id
+                WHERE p.Name = @Name";
 
-            var parameters = new { PersonName = request.PersonName };
+            var parameters = new { Name = request.PersonName };
 
             var person = await _context.Connection.QueryAsync<PersonAstronaut>(query, parameters);
 

@@ -1,4 +1,5 @@
-﻿using Dapper;
+﻿using System.Runtime.CompilerServices;
+using Dapper;
 using MediatR;
 using MediatR.Pipeline;
 using Microsoft.EntityFrameworkCore;
@@ -7,21 +8,24 @@ using StargateAPI.Constants;
 using StargateAPI.Controllers;
 using StargateAPI.CustomExceptions;
 
+[assembly: InternalsVisibleTo("StargateAPI.Tests")]
+
 namespace StargateAPI.Business.Commands
 {
     public class CreateAstronautDuty : IRequest<CreateAstronautDutyResult>
     {
         public required int Id { get; set; }
 
-        public int PersonId { get; set; }
+        // Variables below were made virtual to allow Moq to set their values in unit tests.
+        public virtual int PersonId { get; set; }
 
-        public required string PersonName { get; set; }
+        public virtual required string PersonName { get; set; }
 
-        public required string Rank { get; set; }
+        public virtual required string Rank { get; set; }
 
-        public required string DutyTitle { get; set; }
+        public virtual required string DutyTitle { get; set; }
 
-        public DateTime DutyStartDate { get; set; }
+        public virtual DateTime DutyStartDate { get; set; }
     }
 
     public class CreateAstronautDutyPreProcessor(StargateContext context) : IRequestPreProcessor<CreateAstronautDuty>
@@ -30,6 +34,7 @@ namespace StargateAPI.Business.Commands
 
         public Task Process(CreateAstronautDuty request, CancellationToken cancellationToken)
         {
+            ArgumentNullException.ThrowIfNull(request);
             ArgumentNullException.ThrowIfNullOrWhiteSpace(request?.PersonName);
 
             var person = _context.People.AsNoTracking().FirstOrDefault(z => z.Name == request.PersonName);

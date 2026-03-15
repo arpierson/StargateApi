@@ -21,9 +21,10 @@ namespace StargateAPI.Business.Queries
             var result = new GetAstronautDutiesByNameResult();
 
             var query = $@"
-                SELECT p.Id as PersonId, p.Name, ad.CurrentRank, ad.CurrentDutyTitle, ad.CareerStartDate, ad.CareerEndDate 
+                SELECT p.Id AS PersonId, p.Name, duty.Rank AS CurrentRank, duty.DutyTitle AS CurrentDutyTitle, detail.CareerStartDate, detail.CareerEndDate 
                 FROM [Person] p 
-                    LEFT JOIN [AstronautDetail] ad ON ad.PersonId = p.Id 
+                    LEFT JOIN [AstronautDetail] detail ON detail.PersonId = p.Id 
+                    LEFT JOIN [AstronautDuty] duty ON detail.CurrentDutyId = duty.Id
                 WHERE p.Name = @Name";
 
             var queryOneParameters = new { Name = request.PersonName };

@@ -9,7 +9,8 @@ namespace StargateAPI.Business.Commands
 {
     public class CreatePerson : IRequest<CreatePersonResult>
     {
-        public required string PersonName { get; set; } = string.Empty;
+        // variable was made virtual to allow Moq to set the value in unit tests.
+        public virtual required string PersonName { get; set; } = string.Empty;
     }
 
     public class CreatePersonPreProcessor(StargateContext context) : IRequestPreProcessor<CreatePerson>
@@ -18,6 +19,7 @@ namespace StargateAPI.Business.Commands
 
         public Task Process(CreatePerson request, CancellationToken cancellationToken)
         {
+            ArgumentNullException.ThrowIfNull(request);
             ArgumentNullException.ThrowIfNullOrWhiteSpace(request?.PersonName);
 
             var person = _context.People.AsNoTracking().FirstOrDefault(z => z.Name == request.PersonName);

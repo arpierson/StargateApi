@@ -4,6 +4,8 @@
 
 namespace StargateAPI.Migrations
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
+
     /// <inheritdoc />
     public partial class AddAstronautDutyAstronautDetailRelationship : Migration
     {

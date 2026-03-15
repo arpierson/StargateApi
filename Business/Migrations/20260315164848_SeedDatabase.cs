@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace StargateAPI.Migrations
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute]
+
     /// <inheritdoc />
     public partial class SeedDatabase : Migration
     {
