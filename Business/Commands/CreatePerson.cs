@@ -9,7 +9,7 @@ namespace StargateAPI.Business.Commands
 {
     public class CreatePerson : IRequest<CreatePersonResult>
     {
-        public required string Name { get; set; } = string.Empty;
+        public required string PersonName { get; set; } = string.Empty;
     }
 
     public class CreatePersonPreProcessor(StargateContext context) : IRequestPreProcessor<CreatePerson>
@@ -18,10 +18,12 @@ namespace StargateAPI.Business.Commands
 
         public Task Process(CreatePerson request, CancellationToken cancellationToken)
         {
-            var person = _context.People.AsNoTracking().FirstOrDefault(z => z.Name == request.Name);
+            ArgumentNullException.ThrowIfNullOrWhiteSpace(request?.PersonName);
+
+            var person = _context.People.AsNoTracking().FirstOrDefault(z => z.Name == request.PersonName);
 
             if (person is not null)
-                throw new PersonAlreadyExistsException($"A person with the name {request.Name} already exists.");
+                throw new PersonAlreadyExistsException($"A person with the name {request.PersonName} already exists.");
 
             return Task.CompletedTask;
         }
@@ -36,7 +38,7 @@ namespace StargateAPI.Business.Commands
 
             var newPerson = new Person()
             {
-                Name = request.Name
+                Name = request.PersonName
             };
 
             await _context.People.AddAsync(newPerson, cancellationToken);

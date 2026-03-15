@@ -63,7 +63,7 @@ namespace StargateAPI.Controllers
             {
                 var result = await _mediator.Send(new CreatePerson()
                 {
-                    Name = name
+                    PersonName = name
                 });
 
                 return this.GetResponse(result);

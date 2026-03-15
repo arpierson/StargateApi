@@ -30,6 +30,8 @@ namespace StargateAPI.Business.Commands
 
         public Task Process(CreateAstronautDuty request, CancellationToken cancellationToken)
         {
+            ArgumentNullException.ThrowIfNullOrWhiteSpace(request?.PersonName);
+
             var person = _context.People.AsNoTracking().FirstOrDefault(z => z.Name == request.PersonName);
 
             if (person is null)
