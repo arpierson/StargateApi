@@ -1,0 +1,10 @@
+{
+    "configurations": [
+        {
+            "name": "C#: StargateAPI [Default Configuration]",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/api/StargateAPI.csproj"
+        }
+    ]
+}
