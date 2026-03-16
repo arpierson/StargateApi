@@ -1,5 +1,7 @@
 using Castle.Components.DictionaryAdapter.Xml;
+using Castle.Core.Logging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
 using StargateAPI.Constants;
@@ -11,13 +13,17 @@ public class CreateAstronautDutyHandlerUnitTests : StargateAPITestBase
 {
     private readonly CreateAstronautDutyHandler _sut;
     private readonly Mock<CreateAstronautDuty> _requestMock;
+    private readonly Mock<ILogger<CreateAstronautDutyHandler>> _mockLogger;
 
     public CreateAstronautDutyHandlerUnitTests()
     {
         base.TearDownInMemoryDatabase();
         base.SetUpInMemoryDatabase();
-        _sut = new CreateAstronautDutyHandler(DbContext);
+
+        _mockLogger = new Mock<ILogger<CreateAstronautDutyHandler>>();
         _requestMock = new Mock<CreateAstronautDuty>();
+
+        _sut = new CreateAstronautDutyHandler(DbContext, _mockLogger.Object);
     }
 
     [Fact]

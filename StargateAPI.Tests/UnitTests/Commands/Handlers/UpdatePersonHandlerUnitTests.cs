@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
 using StargateAPI.Tests.Setup;
@@ -10,12 +11,17 @@ public class UpdatePersonHandlerUnitTests : StargateAPITestBase
 
     private readonly UpdatePersonHandler _sut;
     private readonly Mock<UpdatePerson> _requestMock;
+    private readonly Mock<ILogger<UpdatePersonHandler>> _mockLogger;
 
     public UpdatePersonHandlerUnitTests()
     {
+        base.TearDownInMemoryDatabase();
         base.SetUpInMemoryDatabase();
-        _sut = new UpdatePersonHandler(DbContext);
+
+        _mockLogger = new Mock<ILogger<UpdatePersonHandler>>();
         _requestMock = new Mock<UpdatePerson>();
+
+        _sut = new UpdatePersonHandler(DbContext, _mockLogger.Object);
     }
 
     [Fact]

@@ -12,12 +12,15 @@ namespace StargateAPI.Business.Queries
         public required string PersonName { get; set; } = string.Empty;
     }
 
-    public class GetPersonByNameHandler(StargateContext context) : IRequestHandler<GetPersonByName, GetPersonByNameResult>
+    public class GetPersonByNameHandler(StargateContext context, ILogger<GetPersonByNameHandler> logger) : IRequestHandler<GetPersonByName, GetPersonByNameResult>
     {
         private readonly StargateContext _context = context;
+        private readonly ILogger<GetPersonByNameHandler> _logger = logger;
 
         public async Task<GetPersonByNameResult> Handle(GetPersonByName request, CancellationToken cancellationToken)
         {
+            _logger.LogDebug($"Method enter: {nameof(GetPersonByNameHandler)}.{nameof(Handle)}");
+
             var result = new GetPersonByNameResult();
 
             var query = $@"
@@ -25,14 +28,24 @@ namespace StargateAPI.Business.Queries
                 FROM [Person] p 
                     LEFT JOIN [AstronautDetail] detail ON detail.PersonId = p.Id 
                     LEFT JOIN [AstronautDuty] duty ON detail.CurrentDutyId = duty.Id
-                WHERE p.Name = @Name";
+                WHERE UPPER(p.Name) = UPPER(@Name)";
 
             var parameters = new { Name = request.PersonName };
 
             var person = await _context.Connection.QueryAsync<PersonAstronaut>(query, parameters);
 
-            result.Person = person.FirstOrDefault() ??
-                throw new PersonNotFoundException($"No row exists in Person table with name: {request.PersonName}."); ;
+            result.Person = person.FirstOrDefault();
+
+            if (result.Person is null)
+            {
+                var ex = new PersonNotFoundException($"No row exists in Person table with name: {request.PersonName}.");
+                _logger.LogError(ex, $"{nameof(PersonNotFoundException)} in {nameof(GetPersonByNameHandler)}.{nameof(Handle)}.");
+
+                throw ex;
+            }
+
+            _logger.LogInformation($"Successfully handled new GetPersonByName request for {request.PersonName}.");
+            _logger.LogDebug($"Method leave: {nameof(GetPersonByNameHandler)}.{nameof(Handle)}");
 
             return result;
         }

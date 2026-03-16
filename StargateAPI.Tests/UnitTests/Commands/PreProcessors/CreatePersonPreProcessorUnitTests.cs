@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
 using StargateAPI.CustomExceptions;
@@ -10,13 +11,17 @@ public class CreatePersonPreProcessorUnitTests : StargateAPITestBase
 {
     private readonly CreatePersonPreProcessor _sut;
     private readonly Mock<CreatePerson> _requestMock;
+    private readonly Mock<ILogger<CreatePersonPreProcessor>> _mockLogger;
 
     public CreatePersonPreProcessorUnitTests()
     {
         base.TearDownInMemoryDatabase();
         base.SetUpInMemoryDatabase();
-        _sut = new CreatePersonPreProcessor(DbContext);
+
+        _mockLogger = new Mock<ILogger<CreatePersonPreProcessor>>();
         _requestMock = new Mock<CreatePerson>();
+
+        _sut = new CreatePersonPreProcessor(DbContext, _mockLogger.Object);
     }
 
     [Fact]
@@ -34,7 +39,7 @@ public class CreatePersonPreProcessorUnitTests : StargateAPITestBase
         _requestMock.Setup(x => x.PersonName).Returns(nullName);
 
         // Act and Assert
-        await Assert.ThrowsAsync<ArgumentNullException>(() => _sut.Process(_requestMock.Object, CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.Process(_requestMock.Object, CancellationToken));
     }
 
     [Fact]

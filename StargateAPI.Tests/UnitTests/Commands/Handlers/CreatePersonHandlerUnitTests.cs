@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
 using StargateAPI.Tests.Setup;
@@ -8,12 +9,17 @@ public class CreatePersonHandlerUnitTests : StargateAPITestBase
 {
     private readonly CreatePersonHandler _sut;
     private readonly Mock<CreatePerson> _requestMock;
+    private readonly Mock<ILogger<CreatePersonHandler>> _mockLogger;
 
     public CreatePersonHandlerUnitTests()
     {
+        base.TearDownInMemoryDatabase();
         base.SetUpInMemoryDatabase();
-        _sut = new CreatePersonHandler(DbContext);
+
+        _mockLogger = new Mock<ILogger<CreatePersonHandler>>();
         _requestMock = new Mock<CreatePerson>();
+
+        _sut = new CreatePersonHandler(DbContext, _mockLogger.Object);
     }
 
     [Fact]

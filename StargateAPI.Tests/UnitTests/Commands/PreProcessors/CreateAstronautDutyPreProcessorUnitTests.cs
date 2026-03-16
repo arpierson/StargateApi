@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
 using StargateAPI.CustomExceptions;
@@ -10,13 +11,17 @@ public class CreateAstronautDutyPreProcessorUnitTests : StargateAPITestBase
 {
     private readonly CreateAstronautDutyPreProcessor _sut;
     private readonly Mock<CreateAstronautDuty> _requestMock;
+    private readonly Mock<ILogger<CreateAstronautDutyPreProcessor>> _mockLogger;
 
     public CreateAstronautDutyPreProcessorUnitTests()
     {
         base.TearDownInMemoryDatabase();
         base.SetUpInMemoryDatabase();
-        _sut = new CreateAstronautDutyPreProcessor(DbContext);
+
+        _mockLogger = new Mock<ILogger<CreateAstronautDutyPreProcessor>>();
         _requestMock = new Mock<CreateAstronautDuty>();
+
+        _sut = new CreateAstronautDutyPreProcessor(DbContext, _mockLogger.Object);
     }
 
     [Fact]
@@ -34,7 +39,7 @@ public class CreateAstronautDutyPreProcessorUnitTests : StargateAPITestBase
         _requestMock.Setup(x => x.PersonName).Returns(nullName);
 
         // Act and Assert
-        await Assert.ThrowsAsync<ArgumentNullException>(() => _sut.Process(_requestMock.Object, CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.Process(_requestMock.Object, CancellationToken));
     }
 
     [Fact]
@@ -100,7 +105,11 @@ public class CreateAstronautDutyPreProcessorUnitTests : StargateAPITestBase
     {
         // Arrange
         var existingName = DbContext.People.AsNoTracking().Select(x => x.Name).FirstOrDefault();
+
         _requestMock.Setup(x => x.PersonName).Returns(existingName);
+        _requestMock.Setup(x => x.Rank).Returns("A new rank");
+        _requestMock.Setup(x => x.DutyTitle).Returns("A new duty");
+        _requestMock.Setup(x => x.DutyStartDate).Returns(DateTime.Now);
 
         // Act and Assert
         Assert.True(_sut.Process(_requestMock.Object, CancellationToken).IsCompletedSuccessfully);

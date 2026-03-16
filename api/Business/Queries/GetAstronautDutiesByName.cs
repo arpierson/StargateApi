@@ -12,12 +12,15 @@ namespace StargateAPI.Business.Queries
         public string PersonName { get; set; } = string.Empty;
     }
 
-    public class GetAstronautDutiesByNameHandler(StargateContext context) : IRequestHandler<GetAstronautDutiesByName, GetAstronautDutiesByNameResult>
+    public class GetAstronautDutiesByNameHandler(StargateContext context, ILogger<GetAstronautDutiesByNameHandler> logger) : IRequestHandler<GetAstronautDutiesByName, GetAstronautDutiesByNameResult>
     {
         private readonly StargateContext _context = context;
+        private readonly ILogger<GetAstronautDutiesByNameHandler> _logger = logger;
 
         public async Task<GetAstronautDutiesByNameResult> Handle(GetAstronautDutiesByName request, CancellationToken cancellationToken)
         {
+            _logger.LogDebug($"Method enter: {nameof(GetAstronautDutiesByNameHandler)}.{nameof(Handle)}");
+
             var result = new GetAstronautDutiesByNameResult();
 
             var query = $@"
@@ -29,8 +32,15 @@ namespace StargateAPI.Business.Queries
 
             var queryOneParameters = new { Name = request.PersonName };
 
-            var person = await _context.Connection.QueryFirstOrDefaultAsync<PersonAstronaut>(query, queryOneParameters) ??
-                throw new PersonNotFoundException($"No row exists in Person table with name: {request.PersonName}.");
+            var person = await _context.Connection.QueryFirstOrDefaultAsync<PersonAstronaut>(query, queryOneParameters);
+
+            if (person is null)
+            {
+                var ex = new PersonNotFoundException($"No row exists in Person table with name: {request.PersonName}.");
+                _logger.LogError($"{nameof(PersonNotFoundException)} in {nameof(GetAstronautDutiesByNameHandler)}.{nameof(Handle)}");
+
+                throw ex;
+            }
 
             result.Person = person;
 
@@ -45,6 +55,9 @@ namespace StargateAPI.Business.Queries
             var duties = await _context.Connection.QueryAsync<AstronautDuty>(query, queryTwoParameters);
 
             result.AstronautDuties = duties.ToList();
+
+            _logger.LogInformation($"Successfully handled new GetAstronautDuties request for {request.PersonName}. Number of duties found: {result.AstronautDuties.Count}");
+            _logger.LogDebug($"Method leave: {nameof(GetAstronautDutiesByNameHandler)}.{nameof(Handle)}");
 
             return result;
         }

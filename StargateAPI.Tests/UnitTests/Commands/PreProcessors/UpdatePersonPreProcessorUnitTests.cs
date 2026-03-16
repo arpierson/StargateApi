@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
 using StargateAPI.CustomExceptions;
@@ -10,13 +11,17 @@ public class UpdatePersonPreProcessorUnitTests : StargateAPITestBase
 
     private readonly UpdatePersonPreProcessor _sut;
     private readonly Mock<UpdatePerson> _requestMock;
+    private readonly Mock<ILogger<UpdatePersonPreProcessor>> _mockLogger;
 
     public UpdatePersonPreProcessorUnitTests()
     {
         base.TearDownInMemoryDatabase();
         base.SetUpInMemoryDatabase();
-        _sut = new UpdatePersonPreProcessor(DbContext);
+
+        _mockLogger = new Mock<ILogger<UpdatePersonPreProcessor>>();
         _requestMock = new Mock<UpdatePerson>();
+
+        _sut = new UpdatePersonPreProcessor(DbContext, _mockLogger.Object);
     }
 
     [Fact]
@@ -34,7 +39,7 @@ public class UpdatePersonPreProcessorUnitTests : StargateAPITestBase
         _requestMock.Setup(x => x.OldName).Returns(nullName);
 
         // Act and Assert
-        await Assert.ThrowsAsync<ArgumentNullException>(() => _sut.Process(_requestMock.Object, CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.Process(_requestMock.Object, CancellationToken));
     }
 
     [Fact]
@@ -46,7 +51,7 @@ public class UpdatePersonPreProcessorUnitTests : StargateAPITestBase
         _requestMock.Setup(x => x.NewName).Returns(nullName);
 
         // Act and Assert
-        await Assert.ThrowsAsync<ArgumentNullException>(() => _sut.Process(_requestMock.Object, CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.Process(_requestMock.Object, CancellationToken));
     }
 
     [Fact]
