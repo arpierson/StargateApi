@@ -1,9 +1,9 @@
+using System.Net;
 using MediatR;
 using MediatR.Pipeline;
-using Microsoft.EntityFrameworkCore;
 using StargateAPI.Business.Data;
+using StargateAPI.Constants;
 using StargateAPI.Controllers;
-using StargateAPI.CustomExceptions;
 
 namespace StargateAPI.Business.Commands;
 
@@ -27,6 +27,7 @@ public class UpdatePersonPreProcessor(StargateContext context, ILogger<UpdatePer
         {
             var ex = new ArgumentNullException($"{nameof(request)} was null in {nameof(UpdatePersonPreProcessor)}.{nameof(Process)}.");
             _logger.LogError(ex, $"{typeof(ArgumentNullException)} in {nameof(UpdatePersonPreProcessor)}.{nameof(Process)}.");
+
             throw ex;
         }
 
@@ -42,16 +43,6 @@ public class UpdatePersonPreProcessor(StargateContext context, ILogger<UpdatePer
         {
             var ex = new ArgumentException($"{nameof(request.NewName)} in {nameof(UpdatePersonPreProcessor)}.{nameof(Process)} was null, empty, or whitespace.");
             _logger.LogError(ex, $"{typeof(ArgumentException)} in {nameof(UpdatePersonPreProcessor)}.{nameof(Process)}.");
-
-            throw ex;
-        }
-
-        var person = _context.People.AsNoTracking().FirstOrDefault(z => z.Name == request.OldName);
-
-        if (person is null)
-        {
-            var ex = new PersonNotFoundException($"No row exists in Person table with name: {request.OldName}.");
-            _logger.LogError(ex, $"{typeof(PersonNotFoundException)} in {nameof(UpdatePersonPreProcessor)}.{nameof(Process)}.");
 
             throw ex;
         }
@@ -74,25 +65,43 @@ public class UpdatePersonHandler(StargateContext context, ILogger<UpdatePersonHa
 
         var personToUpdate = _context.People.FirstOrDefault(x => x.Name == request.OldName);
 
+        if (personToUpdate is null)
+        {
+            return new UpdatePersonResult
+            {
+                Success = false,
+                Message = $"No person found with name of {request.OldName}.",
+                ResponseCode = (int)HttpStatusCode.BadRequest
+            };
+        }
+
         personToUpdate.Name = request.NewName;
 
         try
         {
             _context.People.Update(personToUpdate);
+
             await _context.SaveChangesAsync(cancellationToken);
+
+            _logger.LogInformation($"Successfully handled new UpdatePerson request for {request.NewName}.");
+            _logger.LogDebug($"Method leave: {nameof(UpdatePersonHandler)}.{nameof(Handle)}");
+
+            return new UpdatePersonResult()
+            {
+                Id = personToUpdate.Id
+            };
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, $"DBException in {nameof(UpdatePersonHandler)}.{nameof(Handle)}");
+            _logger.LogError(ex, $"{typeof(Exception)} in {nameof(UpdatePersonHandler)}.{nameof(Handle)}");
+
+            return new UpdatePersonResult
+            {
+                Success = false,
+                Message = ErrorMessages.WRITE_FAILED,
+                ResponseCode = (int)HttpStatusCode.InternalServerError
+            };
         }
-
-        _logger.LogInformation($"Successfully handled new UpdatePerson request for {request.NewName}.");
-        _logger.LogDebug($"Method leave: {nameof(UpdatePersonHandler)}.{nameof(Handle)}");
-
-        return new UpdatePersonResult()
-        {
-            Id = personToUpdate.Id
-        };
     }
 }
 

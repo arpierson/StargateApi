@@ -1,3 +1,5 @@
+using System.Net;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
@@ -36,5 +38,22 @@ public class CreatePersonHandlerUnitTests : StargateAPITestBase
         Assert.IsType<CreatePersonResult>(result);
         Assert.NotEqual(default(int), result.Id);
         Assert.Equal(initialPersonCount + 1, DbContext.People.Count());
+        Assert.True(result.Success);
+        Assert.Equal((int)HttpStatusCode.OK, result.ResponseCode);
+    }
+
+    [Fact]
+    public async Task CreatePersonHandler_WhenGivenPreexistingName_ShouldReturnFalseyResult()
+    {
+        // Arrange
+        var duplicateName = DbContext.People.AsNoTracking().Select(x => x.Name).FirstOrDefault();
+        _requestMock.Setup(x => x.PersonName).Returns(duplicateName);
+
+        // Act
+        var result = await _sut.Handle(_requestMock.Object, CancellationToken);
+
+        // Assert
+        Assert.False(result.Success);
+        Assert.Equal((int)HttpStatusCode.BadRequest, result.ResponseCode);
     }
 }

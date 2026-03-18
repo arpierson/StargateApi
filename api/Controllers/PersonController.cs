@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using StargateAPI.Business.Commands;
 using StargateAPI.Business.Queries;
+using StargateAPI.Constants;
 using System.Net;
 
 namespace StargateAPI.Controllers
@@ -34,7 +35,7 @@ namespace StargateAPI.Controllers
 
                 return this.GetResponse(new BaseResponse()
                 {
-                    Message = ex.Message,
+                    Message = ErrorMessages.READ_FAILED,
                     Success = false,
                     ResponseCode = (int)HttpStatusCode.InternalServerError
                 });
@@ -64,7 +65,7 @@ namespace StargateAPI.Controllers
 
                 return this.GetResponse(new BaseResponse()
                 {
-                    Message = ex.Message,
+                    Message = ErrorMessages.READ_FAILED,
                     Success = false,
                     ResponseCode = (int)HttpStatusCode.InternalServerError
                 });
@@ -94,7 +95,7 @@ namespace StargateAPI.Controllers
 
                 return this.GetResponse(new BaseResponse()
                 {
-                    Message = ex.Message,
+                    Message = ErrorMessages.WRITE_FAILED,
                     Success = false,
                     ResponseCode = (int)HttpStatusCode.InternalServerError
                 });
@@ -125,7 +126,7 @@ namespace StargateAPI.Controllers
 
                 return this.GetResponse(new BaseResponse()
                 {
-                    Message = ex.Message,
+                    Message = ErrorMessages.WRITE_FAILED,
                     Success = false,
                     ResponseCode = (int)HttpStatusCode.InternalServerError
                 });

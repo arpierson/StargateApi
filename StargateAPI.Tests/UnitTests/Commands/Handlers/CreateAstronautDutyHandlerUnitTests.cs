@@ -1,3 +1,4 @@
+using System.Net;
 using Castle.Components.DictionaryAdapter.Xml;
 using Castle.Core.Logging;
 using Microsoft.EntityFrameworkCore;
@@ -135,5 +136,42 @@ public class CreateAstronautDutyHandlerUnitTests : StargateAPITestBase
         Assert.Equal(currentDutyCount + 1, DbContext.AstronautDuties.Count());
         Assert.IsType<CreateAstronautDutyResult>(result);
         Assert.NotEqual(default(int), result.Id);
+        Assert.True(result.Success);
+        Assert.Equal((int)HttpStatusCode.OK, result.ResponseCode);
+    }
+
+    [Fact]
+    public async Task CreateAstronautDutyHandler_WhenGivenNonexistenPersonName_ShouldReturnFalseyResult()
+    {
+        // Arrange
+        _requestMock.Setup(x => x.PersonName).Returns("Another MadUpNameThatBogusWillNotCreate");
+
+        // Act
+        var result = await _sut.Handle(_requestMock.Object, CancellationToken);
+
+        // Assert
+        Assert.False(result.Success);
+        Assert.Equal((int)HttpStatusCode.BadRequest, result.ResponseCode);
+    }
+
+    [Fact]
+    public async Task CreateAstronautDutyHandler_WhenGivenPreexistingAstronautDutyInfo_ShouldReturnFalseyResult()
+    {
+        // Arrange
+        var existingDuty = DbContext.AstronautDuties.AsNoTracking()
+            .Include(x => x.Person)
+            .FirstOrDefault();
+
+        _requestMock.Setup(x => x.PersonName).Returns(existingDuty.Person.Name);
+        _requestMock.Setup(x => x.Rank).Returns(existingDuty.Rank);
+        _requestMock.Setup(x => x.DutyTitle).Returns(existingDuty.DutyTitle);
+        _requestMock.Setup(x => x.DutyStartDate).Returns(existingDuty.DutyStartDate);
+
+        // Act
+        var result = await _sut.Handle(_requestMock.Object, CancellationToken);
+
+        // Assert
+        Assert.False(result.Success);
+        Assert.Equal((int)HttpStatusCode.BadRequest, result.ResponseCode);
     }
 }

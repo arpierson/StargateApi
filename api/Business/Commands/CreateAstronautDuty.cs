@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Net;
+using System.Runtime.CompilerServices;
 using Dapper;
 using MediatR;
 using MediatR.Pipeline;
@@ -6,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using StargateAPI.Business.Data;
 using StargateAPI.Constants;
 using StargateAPI.Controllers;
-using StargateAPI.CustomExceptions;
 
 [assembly: InternalsVisibleTo("StargateAPI.Tests")]
 
@@ -53,34 +53,6 @@ namespace StargateAPI.Business.Commands
                 throw ex;
             }
 
-            var person = _context.People.AsNoTracking().FirstOrDefault(z => z.Name.ToUpper() == request.PersonName.ToUpper());
-
-            if (person is null)
-            {
-                var ex = new PersonNotFoundException($"No row exists in Person table with name: {request.PersonName}.");
-                _logger.LogError(ex, $"{typeof(PersonNotFoundException)} in {nameof(CreateAstronautDutyPreProcessor)}.{nameof(Process)}.");
-
-                throw ex;
-            }
-
-            request.PersonId = person.Id;
-
-            var personHasDuplicateDuty = _context.AstronautDuties.FirstOrDefault(z =>
-                z.PersonId == person.Id &&
-                z.Rank.ToUpper() == request.Rank.ToUpper() &&
-                z.DutyTitle.ToUpper() == request.DutyTitle.ToUpper() &&
-                z.DutyStartDate == request.DutyStartDate);
-
-            if (personHasDuplicateDuty is not null)
-            {
-                var ex = new DuplicateDutyException($@"A duty already exists for person Id {person.Id} with the the parameters Rank: {request.Rank}, 
-                    Title: {request.DutyTitle}, and StartDate: {request.DutyStartDate}.");
-
-                _logger.LogError(ex, $"{typeof(DuplicateDutyException)} in {nameof(CreateAstronautDutyPreProcessor)}.{nameof(Process)}.");
-
-                throw ex;
-            }
-
             _logger.LogInformation($"Successfully preprocessed new AstronautDuty request for {request.PersonName}");
             _logger.LogDebug($"Method leave: {nameof(CreateAstronautDutyPreProcessor)}.{nameof(Process)}");
 
@@ -101,6 +73,11 @@ namespace StargateAPI.Business.Commands
             // Aside from being more lines than I like, as a best practice, I try to keep my methods to doing only one thing if possible.
             // So I refactored the two jobs this method was doing into to separate internal methods.
 
+            var result = await ValidateRequestDataAndSetRequestPersonObject(request, cancellationToken);
+
+            if (!result.Success)
+                return result;
+
             var newAstronautDutyId = await InsertNewAstronautDutyAsync(request, cancellationToken);
 
             await UpsertAstronautDetailAsync(request, newAstronautDutyId, cancellationToken);
@@ -108,10 +85,56 @@ namespace StargateAPI.Business.Commands
             _logger.LogInformation($"Successfully handled new AstronautDuty request for {request.PersonName}. New AstronautDuty Id: {newAstronautDutyId}.");
             _logger.LogDebug($"Method leave: {nameof(CreateAstronautDutyHandler)}.{nameof(Handle)}");
 
-            return new CreateAstronautDutyResult()
+            result.Id = newAstronautDutyId;
+
+            return result;
+        }
+
+        /// <summary>
+        /// Creates the CreateAstronautDutyResult to be returned and, in the case of invalid data, populates the Success and Message fields.
+        /// </summary>
+        /// <param name="request">The incoming Request.</param>
+        /// <param name="cancellationToken">The incoming CancellationToken</param>
+        /// <returns>A CreateAstronautDutyResult object to be handled and returned by <see cref="{nameof(Handle)}"/>.</returns>
+        internal async Task<CreateAstronautDutyResult> ValidateRequestDataAndSetRequestPersonObject(CreateAstronautDuty request, CancellationToken cancellationToken)
+        {
+            var person = _context.People.AsNoTracking().FirstOrDefault(z => z.Name.ToUpper() == request.PersonName.ToUpper());
+
+            if (person is null)
             {
-                Id = newAstronautDutyId
-            };
+                _logger.LogDebug($"No person found with name of {request.PersonName} in  {nameof(CreateAstronautDutyHandler)}.{nameof(ValidateRequestDataAndSetRequestPersonObject)}");
+
+                return new CreateAstronautDutyResult
+                {
+                    Success = false,
+                    Message = $"No person found with name of {request.PersonName}",
+                    ResponseCode = (int)HttpStatusCode.BadRequest
+                };
+            }
+
+            request.PersonId = person.Id;
+
+            var personHasDuplicateDuty = _context.AstronautDuties.FirstOrDefault(z =>
+                z.PersonId == person.Id &&
+                z.Rank.ToUpper() == request.Rank.ToUpper() &&
+                z.DutyTitle.ToUpper() == request.DutyTitle.ToUpper() &&
+                z.DutyStartDate == request.DutyStartDate);
+
+            if (personHasDuplicateDuty is not null)
+            {
+                _logger.LogDebug($@"A duty already exists for person Id {person.Id} with the the parameters Rank: {request.Rank}, 
+                    Title: {request.DutyTitle}, and StartDate: {request.DutyStartDate}.");
+
+                return new CreateAstronautDutyResult
+                {
+                    Success = false,
+                    Message = $@"A duty already exists for person Id {person.Id} with the the parameters Rank: {request.Rank}, 
+                        Title: {request.DutyTitle}, and StartDate: {request.DutyStartDate}.",
+                    ResponseCode = (int)HttpStatusCode.BadRequest
+                };
+            }
+
+            return new CreateAstronautDutyResult();
         }
 
         internal async Task<int> InsertNewAstronautDutyAsync(CreateAstronautDuty request, CancellationToken cancellationToken)
@@ -135,7 +158,7 @@ namespace StargateAPI.Business.Commands
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, $"DBException on {nameof(_context.AstronautDuties.Update)} in {nameof(CreateAstronautDutyHandler)}.{nameof(InsertNewAstronautDutyAsync)}");
+                    _logger.LogError(ex, $"{ex.GetType()} on {nameof(_context.AstronautDuties.Update)} in {nameof(CreateAstronautDutyHandler)}.{nameof(InsertNewAstronautDutyAsync)}");
                 }
             }
 
@@ -155,7 +178,7 @@ namespace StargateAPI.Business.Commands
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"DBException in {nameof(CreateAstronautDutyHandler)}.{nameof(InsertNewAstronautDutyAsync)}");
+                _logger.LogError(ex, $"{ex.GetType()} in {nameof(CreateAstronautDutyHandler)}.{nameof(InsertNewAstronautDutyAsync)}");
             }
 
             _logger.LogInformation($"Successfully inserted new AstronautDuty request for {request.PersonName}. New AstronautDuty Id: {newAstronautDuty.Id}.");
@@ -188,18 +211,19 @@ namespace StargateAPI.Business.Commands
             if (request.DutyTitle == DutyTitles.RETIRED)
                 astronautDetail.CareerEndDate = request.DutyStartDate.AddDays(-1).Date;
 
-            // Refactored to call DbContext.Update regardless as according to https://learn.microsoft.com/en-us/dotnet/api/microsoft.entityframeworkcore.dbcontext.update,
-            // the .Update method still tracks an entity's state as Added if it's PK value is the property type's CLR default value.
-            _context.AstronautDetails.Update(astronautDetail);
-
             try
             {
+                // Refactored to call DbContext.Update regardless as according to https://learn.microsoft.com/en-us/dotnet/api/microsoft.entityframeworkcore.dbcontext.update,
+                // the .Update method still tracks an entity's state as Added if it's PK value is the property type's CLR default value.
+                _context.AstronautDetails.Update(astronautDetail);
+
                 await _context.SaveChangesAsync(cancellationToken);
+
                 _logger.LogInformation($"Successfully upserted AstronautDetails Id {astronautDetail.Id} for {request.PersonName}.");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"DBException on {nameof(_context.SaveChangesAsync)} in {nameof(CreateAstronautDutyHandler)}.{nameof(UpsertAstronautDetailAsync)}");
+                _logger.LogError(ex, $"{ex.GetType()} on {nameof(_context.SaveChangesAsync)} in {nameof(CreateAstronautDutyHandler)}.{nameof(UpsertAstronautDetailAsync)}");
             }
         }
     }

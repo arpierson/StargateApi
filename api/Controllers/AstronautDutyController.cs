@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using StargateAPI.Business.Commands;
 using StargateAPI.Business.Queries;
-using StargateAPI.CustomExceptions;
+using StargateAPI.Constants;
 using System.Net;
 
 namespace StargateAPI.Controllers
@@ -31,24 +31,13 @@ namespace StargateAPI.Controllers
 
                 return this.GetResponse(result);
             }
-            catch (Exception ex) when (ex is PersonNotFoundException || ex is DuplicateDutyException)
-            {
-                _logger.LogError(ex, $"{ex.GetType()} in {nameof(AstronautDutyController)}.{nameof(GetAstronautDutiesByName)}");
-
-                return this.GetResponse(new BaseResponse()
-                {
-                    Message = ex.Message,
-                    Success = false,
-                    ResponseCode = (int)HttpStatusCode.OK
-                });
-            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"{ex.GetType()} in {nameof(AstronautDutyController)}.{nameof(GetAstronautDutiesByName)}");
 
                 return this.GetResponse(new BaseResponse()
                 {
-                    Message = ex.Message,
+                    Message = ErrorMessages.READ_FAILED,
                     Success = false,
                     ResponseCode = (int)HttpStatusCode.InternalServerError
                 });
@@ -75,7 +64,7 @@ namespace StargateAPI.Controllers
 
                 return this.GetResponse(new BaseResponse()
                 {
-                    Message = ex.Message,
+                    Message = ErrorMessages.WRITE_FAILED,
                     Success = false,
                     ResponseCode = (int)HttpStatusCode.InternalServerError
                 });

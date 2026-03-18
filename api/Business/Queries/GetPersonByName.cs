@@ -1,9 +1,9 @@
-﻿using Dapper;
+﻿using System.Net;
+using Dapper;
 using MediatR;
 using StargateAPI.Business.Data;
 using StargateAPI.Business.Dtos;
 using StargateAPI.Controllers;
-using StargateAPI.CustomExceptions;
 
 namespace StargateAPI.Business.Queries
 {
@@ -38,10 +38,8 @@ namespace StargateAPI.Business.Queries
 
             if (result.Person is null)
             {
-                var ex = new PersonNotFoundException($"No row exists in Person table with name: {request.PersonName}.");
-                _logger.LogError(ex, $"{nameof(PersonNotFoundException)} in {nameof(GetPersonByNameHandler)}.{nameof(Handle)}.");
-
-                throw ex;
+                _logger.LogDebug($"No Person found with name: {request.PersonName}.");
+                result.Message = $"No Person found with name: {request.PersonName}.";
             }
 
             _logger.LogInformation($"Successfully handled new GetPersonByName request for {request.PersonName}.");

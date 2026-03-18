@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
-using StargateAPI.CustomExceptions;
 using StargateAPI.Tests.Setup;
 
 namespace StargateAPI.Tests.UnitTests.Commands.PreProcessors;
@@ -71,33 +70,6 @@ public class CreateAstronautDutyPreProcessorUnitTests : StargateAPITestBase
 
         // Act and Assert
         await Assert.ThrowsAsync<ArgumentException>(() => _sut.Process(_requestMock.Object, CancellationToken));
-    }
-
-    [Fact]
-    public async Task CreateAstronautDutyPreProcessor_WhenGivenNonexistenPersonName_ShouldThrowPersonNotFoundException()
-    {
-        // Arrange
-        _requestMock.Setup(x => x.PersonName).Returns("Another MadUpNameThatBogusWillNotCreate");
-
-        // Act and Assert
-        await Assert.ThrowsAsync<PersonNotFoundException>(() => _sut.Process(_requestMock.Object, CancellationToken));
-    }
-
-    [Fact]
-    public async Task CreateAstronautDutyPreProcessor_WhenGivenPreexistingAstronautDutyInfo_ShouldThrowDuplicateDutyException()
-    {
-        // Arrange
-        var existingDuty = DbContext.AstronautDuties.AsNoTracking()
-            .Include(x => x.Person)
-            .FirstOrDefault();
-
-        _requestMock.Setup(x => x.PersonName).Returns(existingDuty.Person.Name);
-        _requestMock.Setup(x => x.Rank).Returns(existingDuty.Rank);
-        _requestMock.Setup(x => x.DutyTitle).Returns(existingDuty.DutyTitle);
-        _requestMock.Setup(x => x.DutyStartDate).Returns(existingDuty.DutyStartDate);
-
-        // Act and Assert
-        await Assert.ThrowsAsync<DuplicateDutyException>(() => _sut.Process(_requestMock.Object, CancellationToken));
     }
 
     [Fact]

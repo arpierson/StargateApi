@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
-using StargateAPI.CustomExceptions;
 using StargateAPI.Tests.Setup;
 
 namespace StargateAPI.Tests.UnitTests.Commands.PreProcessors;
@@ -71,17 +70,6 @@ public class CreatePersonPreProcessorUnitTests : StargateAPITestBase
 
         // Act and Assert
         await Assert.ThrowsAsync<ArgumentException>(() => _sut.Process(_requestMock.Object, CancellationToken));
-    }
-
-    [Fact]
-    public async Task CreatePersonPreProcessor_WhenGivenPreexistingName_ShouldThrowPersonAlreadyExistsException()
-    {
-        // Arrange
-        var duplicateName = DbContext.People.AsNoTracking().Select(x => x.Name).FirstOrDefault();
-        _requestMock.Setup(x => x.PersonName).Returns(duplicateName);
-
-        // Act and Assert
-        await Assert.ThrowsAsync<PersonAlreadyExistsException>(() => _sut.Process(_requestMock.Object, CancellationToken));
     }
 
     [Theory]

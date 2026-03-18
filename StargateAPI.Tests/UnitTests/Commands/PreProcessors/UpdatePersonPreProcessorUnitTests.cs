@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Moq;
 using StargateAPI.Business.Commands;
-using StargateAPI.CustomExceptions;
 using StargateAPI.Tests.Setup;
 
 namespace StargateAPI.Tests.UnitTests.Commands.PreProcessors;
@@ -116,16 +115,5 @@ public class UpdatePersonPreProcessorUnitTests : StargateAPITestBase
 
         // Act and Assert
         await Assert.ThrowsAsync<ArgumentException>(() => _sut.Process(_requestMock.Object, CancellationToken));
-    }
-
-    [Fact]
-    public async Task UpdatePersonPreProcessor_WhenGivenNonexistentName_ShouldThrowPersonNotFoundException()
-    {
-        // Arrange
-        _requestMock.Setup(x => x.OldName).Returns("A TestNameThatDefinitelyDoesNotExist");
-        _requestMock.Setup(x => x.NewName).Returns("Brad Bradson");
-
-        // Act and Assert
-        await Assert.ThrowsAsync<PersonNotFoundException>(() => _sut.Process(_requestMock.Object, CancellationToken));
     }
 }

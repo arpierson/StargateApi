@@ -1,9 +1,9 @@
-﻿using Dapper;
+﻿using System.Net;
+using Dapper;
 using MediatR;
 using StargateAPI.Business.Data;
 using StargateAPI.Business.Dtos;
 using StargateAPI.Controllers;
-using StargateAPI.CustomExceptions;
 
 namespace StargateAPI.Business.Queries
 {
@@ -36,10 +36,15 @@ namespace StargateAPI.Business.Queries
 
             if (person is null)
             {
-                var ex = new PersonNotFoundException($"No row exists in Person table with name: {request.PersonName}.");
-                _logger.LogError($"{nameof(PersonNotFoundException)} in {nameof(GetAstronautDutiesByNameHandler)}.{nameof(Handle)}");
+                _logger.LogDebug($"No person found with name of {request.PersonName} in  {nameof(GetAstronautDutiesByNameHandler)}.{nameof(Handle)}");
 
-                throw ex;
+                return new GetAstronautDutiesByNameResult
+                {
+                    // Nothing failed. The person just doesn't exist in the DB to have duties assigned, so no need to go futher.
+                    Person = new PersonAstronaut(),
+                    Message = $"No person found with name of {request.PersonName}",
+                    ResponseCode = (int)HttpStatusCode.OK
+                };
             }
 
             result.Person = person;
