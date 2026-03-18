@@ -1,5 +1,4 @@
-﻿using System.Net;
-using Dapper;
+﻿using Dapper;
 using MediatR;
 using StargateAPI.Business.Data;
 using StargateAPI.Business.Dtos;

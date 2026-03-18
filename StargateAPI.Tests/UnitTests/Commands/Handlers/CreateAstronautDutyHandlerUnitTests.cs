@@ -1,6 +1,4 @@
 using System.Net;
-using Castle.Components.DictionaryAdapter.Xml;
-using Castle.Core.Logging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
